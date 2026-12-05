@@ -16,6 +16,10 @@ struct CylinderMask {
 
     CylinderMask(const Grid& g);
 
+    // Enable/disable the obstacle without rebuilding the mask.
+    // h is only needed if the mask has to be generated from scratch.
+    void setActive(bool on, Real h);
+
     uint8_t& isSolid(int i, int j)       {return solid[strideC * i + j]; }
     uint8_t  isSolid(int i, int j) const {return solid[strideC * i + j]; }
 

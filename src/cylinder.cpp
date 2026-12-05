@@ -8,7 +8,7 @@ CylinderMask::CylinderMask(const Grid& g)
       strideC(g.ny + 2), strideU(g.ny + 2), strideV(g.ny + 3)
 {
     // Cylinder dimensions
-    diameter = (g.ny / 6.0f) * g.h;
+    diameter = (g.ny / 4.0f) * g.h;
     xc_cyl   = (g.nx / 5.0f) * g.h;
     yc_cyl   = (g.ny / 2.0f) * g.h;
     active   = (diameter > Real(0.0));
@@ -42,6 +42,12 @@ CylinderMask::CylinderMask(const Grid& g)
             }
         }
     }
+}
+
+void CylinderMask::setActive(bool on, Real h) {
+    (void)h;   // the mask geometry depends only on the grid
+    if (on && diameter <= Real(0.0)) return;
+    active = on;
 }
 
 void applyCylinderVelocityBC(FaceX& u, FaceY& v, const CylinderMask& cyl, bool slip) {

@@ -6,12 +6,12 @@
 #include "physics/multigrid.hpp"
 
 //----------------------------------------------------
-// Generic bilinear interpolation (template: must live in the header)
+// Generic bilinear interpolation
 template <typename Field>
 inline Real sample(const Field& f, Real gx, Real gy) {
     //we take only the valid cell range without ghost cells
-    gx = std::clamp(gx, 1.0f, static_cast<Real>(f.nx));
-    gy = std::clamp(gy, 1.0f, static_cast<Real>(f.ny));
+    gx = std::clamp(gx, Real(1.0), static_cast<Real>(f.nx));
+    gy = std::clamp(gy, Real(1.0), static_cast<Real>(f.ny));
 
     //find left inferior corner
     int i0 = static_cast<int>(std::floor(gx));
@@ -25,9 +25,10 @@ inline Real sample(const Field& f, Real gx, Real gy) {
     Real t = gy - j0;
 
     //Interpolation
-    return (1.0f - s) * (1.0f - t) * f(i0,     j0    )
-     +        s       * (1.0f - t) * f(i0 + 1, j0    )
-     + (1.0f - s) *         t      * f(i0,     j0 + 1)
+    return
+       (1.0f - s)     * (1.0f - t)  * f(i0,     j0    )
+     +        s       * (1.0f - t)  * f(i0 + 1, j0    )
+     + (1.0f - s)     *      t      * f(i0,     j0 + 1)
      +        s       *      t      * f(i0 + 1, j0 + 1);
 }
 

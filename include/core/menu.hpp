@@ -11,10 +11,11 @@ enum class AppState {
 
 struct SimConfig {
     Real U_in = Real(1.0);
-    Real nu = Real(1.6667e-4);
+    Real nu = Real(1.6667e-3);
     bool cyl_active = true;
-    bool slip = true;
+    bool slip = false;
     bool inject_dye = true;
+    Real cyl_size = Real(0.25);
 };
 
 // Simple button
@@ -90,7 +91,13 @@ inline bool drawSetupScreen(SimConfig& cfg, Real diameter, int win_w, int win_h)
     //  U_in
     uiFloatStepper(panel_x, y, "Entry velocity (U):", TextFormat("%.2f", cfg.U_in), dec, inc);
     if (dec) cfg.U_in = std::max(Real(0.2), cfg.U_in - Real(0.1));
-    if (inc) cfg.U_in = std::min(Real(2.5), cfg.U_in + Real(0.1));
+    if (inc) cfg.U_in = std::min(Real(10.0), cfg.U_in + Real(0.1));
+    y += 48.0f;
+
+    //Cyl_size
+    uiFloatStepper(panel_x, y, "Cylinder Size (%): ", TextFormat("%.2f", cfg.cyl_size), dec, inc);
+    if (dec) cfg.cyl_size = std::max(Real(0.1), cfg.cyl_size - Real(0.05));
+    if (inc) cfg.cyl_size = std::min(Real(0.70), cfg.cyl_size + Real(0.05));
     y += 48.0f;
 
     // Viscosity nu

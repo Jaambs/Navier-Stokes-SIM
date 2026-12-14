@@ -23,7 +23,7 @@
 // ---- window / grid size ----
 static const int NX    = 256;
 static const int NY    = 128;
-static const int SCALE = 6;
+static const int SCALE = 7;
 
 enum class ViewMode { DYE, VORTICITY, VELOCITY };
 
@@ -34,11 +34,12 @@ struct Sim {
     // Mesh and fields (declaration order matters: g must come first)
     Grid g{NX, NY, 1.0f / NY};
     CylinderMask cyl{g};
+
     MultigridSolver mg{g, cyl};
 
     FaceX u{g}, un{g};
     FaceY v{g}, vn{g};
-    CellField div{g}, p{g}, omega{g};
+    CellField div{g}, p{g}, omega{g}, rhs{g};
 
     CellField dyeR{g}, dyeR_new{g};
     CellField dyeG{g}, dyeG_new{g};
@@ -49,7 +50,7 @@ struct Sim {
 
     // Physical parameters (U_in, nu, slip... come from the setup menu)
     Real      U_in     = 1.0f;
-    Real      nu       = 0.00167f;
+    Real      nu       = 0.0167f;
     Real      force    = 15.0f;
     const Real dt      = 1.0f / 60.0f;
     Real      L_ref    = 1.0f / 6.0f;
@@ -89,7 +90,6 @@ static void resetFluid() {
     S.strohual        = 0.0f;
 }
 
-// Menu -> running: copy the chosen configuration into the live state
 static void applyConfigAndReset() {
     S.U_in       = S.cfg.U_in;
     S.nu         = S.cfg.nu;
@@ -97,6 +97,7 @@ static void applyConfigAndReset() {
     S.inject_dye = S.cfg.inject_dye;
 
     S.cyl.setActive(S.cfg.cyl_active, S.g.h);
+    S.cyl.size = S.cfg.cyl_size;
     S.mg.updateMask(S.cyl);
 
     S.L_ref   = S.cyl.diameter;
@@ -157,7 +158,7 @@ static void handleRunningInput() {
 // Inlet dye: two thin lines above and below the axis
 static void injectInletDye() {
     const int cy         = S.g.ny / 2;
-    const int offset     = 3;
+    const int offset     = 5;
     const int half_width = 1;
 
     for (int j = 1; j <= S.g.ny; ++j) {
@@ -165,13 +166,13 @@ static void injectInletDye() {
         const bool bot_line = S.inject_dye && (std::abs(j - (cy - offset)) <= half_width);
 
         if (top_line) {
-            S.dyeR(1, j) = 0.0f;
-            S.dyeG(1, j) = 0.85f;
-            S.dyeB(1, j) = 1.0f;
+            S.dyeR(1, j) = 0.55f;
+            S.dyeG(1, j) = 0.15f;
+            S.dyeB(1, j) = 0.85f;
         } else if (bot_line) {
-            S.dyeR(1, j) = 1.0f;
-            S.dyeG(1, j) = 0.3f;
-            S.dyeB(1, j) = 0.1f;
+            S.dyeR(1, j) = 0.05f;
+            S.dyeG(1, j) = 0.65f;
+            S.dyeB(1, j) = 0.35f;
         } else {
             S.dyeR(1, j) = 0.0f;
             S.dyeG(1, j) = 0.0f;
@@ -270,7 +271,7 @@ static void renderSim() {
     if (S.view == ViewMode::VORTICITY) computeVorticity(S.omega, S.u, S.v, S.g.h);
 
     Color* pixels = static_cast<Color*>(S.img.data);
-    const Color solid_color{180, 180, 180, 255};
+    const Color solid_color{100, 104, 120, 255};
 
     #pragma omp parallel for schedule(static)
     for (int py = 0; py < NY; ++py) {
@@ -280,13 +281,23 @@ static void renderSim() {
             Color c;
 
             if (S.view == ViewMode::DYE) {
-                const unsigned char r_c = static_cast<unsigned char>(std::clamp(S.dyeR(i, j), 0.0f, 1.0f) * 255.0f);
-                const unsigned char g_c = static_cast<unsigned char>(std::clamp(S.dyeG(i, j), 0.0f, 1.0f) * 255.0f);
-                const unsigned char b_c = static_cast<unsigned char>(std::clamp(S.dyeB(i, j), 0.0f, 1.0f) * 255.0f);
+                Real gain = 2.0f;
+                Real r_val = std::clamp(S.dyeR(i, j) * gain, Real(0.0), Real(1.0));
+                Real g_val = std::clamp(S.dyeG(i, j) * gain, Real(0.0), Real(1.0));
+                Real b_val = std::clamp(S.dyeB(i, j) * gain, Real(0.0), Real(1.0));
+
+                Real alpha = std::max({r_val, g_val, b_val});
+                Real out_r = (1.0f - alpha) + r_val;
+                Real out_g = (1.0f - alpha) + g_val;
+                Real out_b = (1.0f - alpha) + b_val;
+
+                const unsigned char r_c = static_cast<unsigned char>(std::clamp(out_r, Real(0.0), Real(1.0)) * 255.0);
+                const unsigned char g_c = static_cast<unsigned char>(std::clamp(out_g, Real(0.0), Real(1.0)) * 255.0);
+                const unsigned char b_c = static_cast<unsigned char>(std::clamp(out_b, Real(0.0), Real(1.0)) * 255.0);
                 c = Color{r_c, g_c, b_c, 255};
             }
             else if (S.view == ViewMode::VORTICITY) {
-                c = vorticityToColor(S.omega(i, j), 15.0f);
+                c = vorticityToColor(S.omega(i, j), 30.0f);
             }
             else {
                 const Real speed = std::hypot(uAtCenter(S.u, i, j), vAtCenter(S.v, i, j));
@@ -302,19 +313,19 @@ static void renderSim() {
     UpdateTexture(S.tex, S.img.data);
 
     BeginDrawing();
-        ClearBackground(BLACK);
+        ClearBackground(WHITE);
         DrawTextureEx(S.tex, Vector2{0.0f, 0.0f}, 0.0f, static_cast<float>(SCALE), WHITE);
         DrawFPS(10, 10);
 
         if (S.nu > 0.0f) {
             const Real Re = (S.U_in * S.L_ref) / S.nu;
             DrawText(TextFormat("nu =%.2e | Re = %.1f | St = %.3f", S.nu, Re, S.strohual),
-                     10, 35, 15, YELLOW);
+                     10, 35, 15, RED);
         } else {
-            DrawText("nu = 0.0 | Re = inf", 10, 35, 15, YELLOW);
+            DrawText("nu = 0.0 | Re = inf", 10, 35, 15, RED);
         }
 
-        DrawText(TextFormat("force =%.3e", S.force), 10, 60, 15, YELLOW);
+        DrawText(TextFormat("force =%.3e", S.force), 10, 60, 15, RED);
         DrawText(TextFormat("[1] Adv:%s  [2] Diff:%s  [3] Pres:%s  [S] Slip:%s  [C] Cyl:%s",
                             S.use_advection  ? "ON" : "OFF",
                             S.use_diffusion  ? "ON" : "OFF",
@@ -323,7 +334,7 @@ static void renderSim() {
                             S.cyl.active     ? "ON" : "OFF"),
                      10, 85, 15, ORANGE);
         DrawText("[R] Reset | [I,O,P] Viscosity | [J,K,L] Brush | [D] Dye | [TAB] View",
-                 10, 110, 15, LIGHTGRAY);
+                 10, 110, 15, DARKGRAY);
     EndDrawing();
 }
 
@@ -359,7 +370,7 @@ void UpdateDrawFrame() {
 // ---------------------------------------------------------------------------
 int main() {
     InitWindow(NX * SCALE, NY * SCALE, "Navier-Stokes SIM (MAC 256x128)");
-    S.img = GenImageColor(NX, NY, BLACK);
+    S.img = GenImageColor(NX, NY, WHITE);
     S.tex = LoadTextureFromImage(S.img);
     SetTextureFilter(S.tex, TEXTURE_FILTER_BILINEAR);
 

@@ -18,7 +18,7 @@ void advectU(FaceX& un, const FaceX& u, const FaceY& v, Real dt, Real h) {
             Real gx = x / h + 1.0f;
             Real gy = y / h + 0.5f;
 
-            //Interpolacion bilineal
+            //Bilineal Interpolation
             un(i,j) = sample(u, gx, gy);
         }
     }
@@ -36,7 +36,7 @@ void advectV(FaceY& vn, const FaceX& u, const FaceY& v, Real dt, Real h) {
             Real gx = x / h + 0.5f;
             Real gy = y / h + 1.0f;
 
-            //Interpolacion bilineal
+            //Bilineal interpolation
             vn(i,j) = sample(v, gx, gy);
         }
     }
@@ -158,7 +158,7 @@ void projectChannelMG(FaceX& u, FaceY& v, CellField& p, CellField& div, const Cy
         }
     }
 
-    mg.solve(p, 3);
+    mg.solve(p, 3, 3, 5, 20);
 
     // substract gradient in u
     for (int i = 2; i <= u.nx; ++i) {

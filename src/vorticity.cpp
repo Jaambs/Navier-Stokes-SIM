@@ -16,7 +16,7 @@ void computeVorticity(CellField& omega, const FaceX& u, const FaceY& v, Real h) 
 
 //Color map for the vorticity Blue -> negative, Red -> Positive, White -> 0
 Color vorticityToColor(Real w, Real max_w) {
-    Real t = std::clamp(w / max_w, -1.0f, 1.0f);
+    Real t = std::clamp(w / max_w, Real(-1.0), Real(1.0));
     if (t >= 0) { //Blanco (255, 255, 255) a rojo (220, 30, 30)
         unsigned char gb = static_cast<unsigned char>(255 * (1 - 0.88f * t));
         unsigned char r = static_cast<unsigned char>(255 - 35.0f * t);
@@ -32,7 +32,7 @@ Color vorticityToColor(Real w, Real max_w) {
 
 //Color map for speed: black -> cyan -> yellow -> red
 Color speedToColor(Real speed, Real max_speed) {
-    Real t = std::clamp(speed / max_speed, 0.0f, 1.0f);
+    Real t = std::clamp(speed / max_speed, Real(0.0), Real(1.0));
     Real r = 0.0f, g = 0.0f, b = 0.0f;
 
     if (t < 0.25f) {

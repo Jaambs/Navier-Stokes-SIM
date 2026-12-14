@@ -8,7 +8,7 @@
 struct CylinderMask {
     int nx, ny;
     bool active = true;
-    Real xc_cyl, yc_cyl, diameter;
+    Real xc_cyl, yc_cyl, size, diameter;
     std::vector<uint8_t> solid;          // (nx+2) * (ny+2)
     std::vector<uint8_t> solidU;         // (nx+3) * (ny+2)
     std::vector<uint8_t> solidV;         // (nx+2) * (ny+3)

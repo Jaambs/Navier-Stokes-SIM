@@ -61,9 +61,9 @@ void applyMouseBrush(FaceX& u, FaceY& v, CellField& dyeR, CellField& dyeB, CellF
             Real d2 = dx * dx + dy * dy;
             if (d2 < r2) {
                 Real w = std::exp(Real(-d2 / (0.5f * r2)));
-                dyeR(i, j) = std::min(1.0f, dyeR(i, j) + 0.5f * r_color * w);
-                dyeB(i, j) = std::min(1.0f, dyeB(i, j) + 0.5f * b_color * w);
-                dyeG(i, j) = std::min(1.0f, dyeG(i, j) + 0.5f * g_color * w);
+                dyeR(i, j) = std::min(Real(1.0), dyeR(i, j) + Real(0.5) * r_color * w);
+                dyeB(i, j) = std::min(Real(1.0), dyeB(i, j) + Real(0.5) * b_color * w);
+                dyeG(i, j) = std::min(Real(1.0), dyeG(i, j) + Real(0.5) * g_color * w);
             }
         }
     }

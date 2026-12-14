@@ -8,8 +8,9 @@ CylinderMask::CylinderMask(const Grid& g)
       strideC(g.ny + 2), strideU(g.ny + 2), strideV(g.ny + 3)
 {
     // Cylinder dimensions
-    diameter = (g.ny / 4.0f) * g.h;
-    xc_cyl   = (g.nx / 5.0f) * g.h;
+    size = 0.15;
+    diameter = (g.ny / 6.0f) * g.h;
+    xc_cyl   = (g.nx / 4.0f) * g.h;
     yc_cyl   = (g.ny / 2.0f) * g.h;
     active   = (diameter > Real(0.0));
     if (!active) return;
